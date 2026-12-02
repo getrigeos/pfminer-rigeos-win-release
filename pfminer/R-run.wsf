@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<job>
+<script language="JScript" src="vendor/json3.js"/>
+<script language="JScript" src="R-io.js"/>
+<script language="JScript"><![CDATA[
+// pfminer has no local API: R-stats reads the console lines the client passes in.
+reply({args: readRequest().state.args});
+]]></script>
+</job>

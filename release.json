@@ -1,0 +1,11 @@
+{
+  "version": "2.4.3",
+  "executable_version": "2.4.3",
+  "upstream": {
+    "url": "https://github.com/pearlfortune/pearl-miner/releases/download/v2.4.3/miner-windows-v2.4.3.zip",
+    "sha256": "66175a802f308e095b64d9975068f4a9e7b1d4941647f7c70183fcb28ff8a1a8",
+    "member": "pearlfortune/miner.exe",
+    "member_sha256": "cb28b6da97fc762aa62c54ea876217e136dcd2f3278157a6ebf02f4dc7ecf086"
+  },
+  "url": "https://github.com/getrigeos/pfminer-rigeos-win-release/releases/download/v2.4.3/pfminer-rigeos-win-2.4.3.zip"
+}

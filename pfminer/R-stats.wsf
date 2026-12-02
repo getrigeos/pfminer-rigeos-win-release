@@ -1,0 +1,97 @@
+<?xml version="1.0"?>
+<job>
+<script language="JScript" src="vendor/json3.js"/>
+<script language="JScript" src="R-io.js"/>
+<script language="JScript"><![CDATA[
+// pfminer logs to stderr only (its TUI needs a real console). The client passes this run's newest
+// output lines; clients older than 0.1.32 pass none, which reads as "no sample".
+var request = readRequest(), lines = request.output || [];
+var UNITS = {"": 1, K: 1e3, M: 1e6, G: 1e9, T: 1e12, P: 1e15, E: 1e18};
+var FRESH_SECONDS = 60;
+
+function stamp(line) {
+    var m = /^\[unix\.(\d+(?:\.\d+)?)\]/.exec(line);
+    return m ? parseFloat(m[1]) : null;
+}
+function khs(value, unit) {
+    var rate = parseFloat(value) * UNITS[unit];
+    return isFinite(rate) && rate >= 0 ? rate / 1000 : null;
+}
+function cells(line) {
+    var parts = line.split("|"), out = [];
+    for (var k = 1; k < parts.length - 1; k++) out.push(parts[k].replace(/^\s+|\s+$/g, ""));
+    return out;
+}
+
+var progress = null, table = null, connected = null, version = null;
+for (var i = lines.length - 1; i >= 0; i--) {
+    var line = lines[i];
+    if (progress === null && line.indexOf("event=large.progress") >= 0) progress = line;
+    if (table === null && line.charAt(0) === "|" && line.indexOf("Pool A/R(St)") >= 0) table = i;
+    if (connected === null) {
+        if (/event=(pool\.recovered|task\.switch|submit\.ack)\b/.test(line)) connected = true;
+        else if (/event=(session\.end|pool\.startup_connect_failed)\b/.test(line)) connected = false;
+    }
+    if (version === null) {
+        var v = /event=startup\.info version=v?([0-9][0-9A-Za-z.\-]*)/.exec(line);
+        if (v) version = v[1];
+    }
+}
+
+var stats = {}, now = new Date().getTime() / 1000;
+var at = progress === null ? null : stamp(progress);
+// Only a fresh rate is a sample; an old one must not be reported as current (nor as zero).
+if (at !== null && Math.abs(now - at) <= FRESH_SECONDS) {
+    var total = /proof_per_sec="?([\d.]+)\s*([KMGTPE]?)\w?\/s/.exec(progress);
+    if (total && khs(total[1], total[2]) !== null) stats.total_hashrate_khs = khs(total[1], total[2]);
+    var list = /devices="\[([^\]]*)\]/.exec(progress), devices = [], match;
+    if (list) {
+        var each = /(\d+):([^,:]+):\s*([\d.]+)\s*([KMGTPE]?)\w?\/s/g;
+        while ((match = each.exec(list[1])) !== null) {
+            if (khs(match[3], match[4]) !== null) devices.push({index: parseInt(match[1], 10), hashrate_khs: khs(match[3], match[4])});
+        }
+    }
+    if (devices.length) stats.devices = devices;
+}
+if (stats.total_hashrate_khs !== undefined) {
+    // The device table is printed about once a minute with cumulative per-GPU pool shares.
+    if (table !== null) {
+        var header = cells(lines[table]), column = -1, rows = 0, counts = [0, 0, 0], perDevice = {};
+        for (var c = 0; c < header.length; c++) if (header[c] === "Pool A/R(St)") column = c;
+        for (var j = table + 1; column >= 0 && j < lines.length; j++) {
+            var row = lines[j];
+            if (row.charAt(0) === "+") { if (rows) break; continue; }
+            if (row.charAt(0) !== "|") break;
+            var cell = cells(row), shares = /^(\d+)\/(\d+)\((\d+)\)$/.exec(cell[column] || "");
+            if (!/^\d+$/.test(cell[0]) || !shares) continue;
+            for (var n = 0; n < 3; n++) counts[n] += parseInt(shares[n + 1], 10);
+            perDevice[cell[0]] = [parseInt(shares[1], 10), parseInt(shares[2], 10), parseInt(shares[3], 10)];
+            rows++;
+        }
+        if (rows) {
+            stats.accepted_shares = counts[0];
+            stats.rejected_shares = counts[1];
+            stats.stale_shares = counts[2];
+            // Each GPU's own shares (the client's per-device channel), matched by pfminer's device number.
+            var listed = {};
+            for (var d = 0; stats.devices && d < stats.devices.length; d++) listed[String(stats.devices[d].index)] = stats.devices[d];
+            for (var key in perDevice) {
+                if (!perDevice.hasOwnProperty(key)) continue;
+                var device = listed[key];
+                if (!device) {
+                    device = {index: parseInt(key, 10)};
+                    (stats.devices = stats.devices || []).push(device);
+                }
+                device.accepted_shares = perDevice[key][0];
+                device.rejected_shares = perDevice[key][1];
+                device.stale_shares = perDevice[key][2];
+            }
+        }
+    }
+    if (connected !== null) stats.pool_connected = connected;
+    if (version !== null) stats.version = version;
+    if (request.state && request.state.algorithm) stats.algorithm = request.state.algorithm;
+}
+reply(stats);
+]]></script>
+</job>

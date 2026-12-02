@@ -1,0 +1,51 @@
+{
+  "hooks": {
+    "config": "R-config.wsf",
+    "run": "R-run.wsf",
+    "stats": "R-stats.wsf"
+  },
+  "devices_kind": "gpu",
+  "algorithms": {
+    "PRL": "pearlhash",
+    "PEARL": "pearlhash"
+  },
+  "algorithm_aliases": {
+    "pearl": "pearlhash"
+  },
+  "pool_format": "stratum",
+  "tls": true,
+  "pool_schemes": [
+    "stratum+ssl",
+    "stratum+tcp"
+  ],
+  "wire_login": "wallet",
+  "reserved_prefixes": [
+    "--config",
+    "--proxy",
+    "--address",
+    "--miningaddr",
+    "--worker",
+    "--gpu-devices",
+    "-gpu-devices",
+    "--algorithm",
+    "--algo",
+    "-a",
+    "--coin",
+    "--tui",
+    "--print-",
+    "--check-config",
+    "--help",
+    "--version",
+    "--gpu-cclock",
+    "--gpu-mclock",
+    "--gpu-coffset",
+    "--gpu-moffset",
+    "--gpu-plimit",
+    "--gpu-fan",
+    "--gpu-reset-oc",
+    "--gpu-disable-oc",
+    "--gpu-temp-start",
+    "--gpu-temp-stop",
+    "--api-control"
+  ]
+}

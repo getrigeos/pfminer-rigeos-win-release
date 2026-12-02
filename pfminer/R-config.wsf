@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<job>
+<script language="JScript" src="vendor/json3.js"/>
+<script language="JScript" src="R-io.js"/>
+<script language="JScript"><![CDATA[
+var request = readRequest(), flight = request.flight;
+var args = [];
+// Repeated --proxy is pfminer's own ordered failover.
+for (var i = 0; i < flight.pools.length; i++) args.push("--proxy", flight.pools[i]);
+args.push("--address", flight.login);
+if (flight.worker) args.push("--worker", flight.worker);
+if (flight.algorithm) args.push("--algorithm", flight.algorithm);
+if (flight.devices && flight.devices !== "all") args.push("--gpu-devices", flight.devices);
+reply({args: args.concat(flight.extra_args || []), algorithm: flight.algorithm || ""});
+]]></script>
+</job>
