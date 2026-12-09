@@ -19,7 +19,7 @@ HOOKS = {'config': 'R-config.wsf', 'run': 'R-run.wsf', 'stats': 'R-stats.wsf'}
 SCRIPT_FILES = (*HOOKS.values(), 'R-io.js', 'vendor/json3.js', 'vendor/LICENSE-json3')
 DESCRIPTOR = 'rigeos-miner.json'
 EXECUTABLE = 'miner.exe'
-COINS = ['PEARL', 'PRL']
+COINS = ['PEARL', 'PRL', 'QUAN', 'QTC']
 
 
 def sha256(data):
@@ -111,7 +111,8 @@ def main():
                 z.writestr(info, (HERE / 'pfminer' / name).read_bytes(), zipfile.ZIP_DEFLATED, 9)
         subprocess.run([sys.executable, str(opt.client / 'packaging/windows/miners.py'), 'pack',
                         '--archive', str(payload), '--output', str(candidate), '--miner', 'pfminer',
-                        '--version', version, '--coin', 'PEARL', '--coin', 'PRL', '--url', RELEASE['url'],
+                        '--version', version, '--coin', 'PEARL', '--coin', 'PRL', '--coin', 'QUAN', '--coin', 'QTC',
+                        '--url', RELEASE['url'],
                         '--executable', EXECUTABLE, '--runtime', str(HERE / 'runtime.json')], check=True)
         verify(candidate)
         candidate.replace(final)

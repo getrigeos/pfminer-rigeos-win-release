@@ -7,15 +7,22 @@
   "devices_kind": "gpu",
   "algorithms": {
     "PRL": "pearlhash",
-    "PEARL": "pearlhash"
+    "PEARL": "pearlhash",
+    "QUAN": "quantus",
+    "QTC": "quantus",
+    "QUANTUS": "quantus"
   },
   "algorithm_aliases": {
-    "pearl": "pearlhash"
+    "pearl": "pearlhash",
+    "quan": "quantus",
+    "qtc": "quantus",
+    "quantus": "quantus"
   },
   "pool_format": "stratum",
   "tls": true,
   "pool_schemes": [
     "stratum+ssl",
+    "stratum+ssl-login",
     "stratum+tcp"
   ],
   "wire_login": "wallet",

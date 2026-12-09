@@ -1,14 +1,15 @@
 # pfminer-rigeos-win
 
-RigeOS miner package for Windows that wraps the official [Pearl Fortune miner](https://github.com/pearlfortune/pearl-miner) (pfminer) with RigeOS R-scripts. RigeOS Win Client flight sheets for PEARL point to the ZIP files published here.
+RigeOS miner package for Windows that wraps the official [Pearl Fortune miner](https://github.com/pearlfortune/pearl-miner) (pfminer) with RigeOS R-scripts. RigeOS Win Client flight sheets for PEARL (PRL) and Quantus (QUAN / QTC) point to the ZIP files published here.
 
 - Each package is built from the latest official `miner-windows-vX.Y.Z.zip`; `miner.exe` is unmodified, and `release.json` records the SHA-256 of the upstream ZIP and of `miner.exe`.
 - The R-scripts (`R-config.wsf`, `R-run.wsf`, `R-stats.wsf`) and `rigeos-miner.json` at the ZIP root are the compatibility layer: RigeOS Win Client starts the miner and reads hashrate and shares only through them.
-- No wallet, pool account or launcher BAT is included. Ordered pool failover (repeated `--proxy`), worker name and GPU selection are supported; overclocking is off by default.
+- Supports PEARL (`--algorithm pearlhash`) and Quantus (`--algorithm quantus`, including PF Pool `stratum+ssl-login://quantus.pearlfortune.org:7000` and Kryptex `stratum+ssl://qtc.kryptex.network:8049`), multi-server failover (repeated `--proxy`), SOCKS5 proxy via extra arguments (`--socks5`), worker name and GPU selection; overclocking is off by default.
+- No wallet, pool account or launcher BAT is included.
 
 ## Use
 
-Pick a built-in PEARL flight sheet in RigeOS Win Client and enter your wallet address, or paste a JSON file from [rigeos-win-flysheet](https://github.com/getrigeos/rigeos-win-client/tree/main/rigeos-win-flysheet) with "Import flight sheet".
+Pick a built-in PEARL or QUAN flight sheet in RigeOS Win Client and enter your wallet address, or paste a JSON file from [rigeos-win-flysheet](https://github.com/getrigeos/rigeos-win-client/tree/main/rigeos-win-flysheet) with "Import flight sheet".
 
 ## Build and verify
 
@@ -23,15 +24,16 @@ python pack.py --verify pfminer-rigeos-win-<version>.zip
 
 ## 中文说明
 
-用 RigeOS R-脚本包装 [Pearl Fortune 官方矿工](https://github.com/pearlfortune/pearl-miner)（pfminer）的 Windows 矿工包。RigeOS Win Client 的 PEARL 飞行表指向这里发布的 ZIP。
+用 RigeOS R-脚本包装 [Pearl Fortune 官方矿工](https://github.com/pearlfortune/pearl-miner)（pfminer）的 Windows 矿工包。RigeOS Win Client 的 PEARL（PRL）与 Quantus（QUAN / QTC）飞行表指向这里发布的 ZIP。
 
 - 每个包都基于官方最新的 `miner-windows-vX.Y.Z.zip` 制作，`miner.exe` 未作修改；`release.json` 记录上游 ZIP 和 `miner.exe` 的 SHA-256。
 - 包根目录的 R-脚本（`R-config.wsf`、`R-run.wsf`、`R-stats.wsf`）和 `rigeos-miner.json` 是兼容层：RigeOS Win Client 只通过它们启动矿工、读取算力和份额。
-- 包内不含钱包、矿池账户或启动 BAT。支持多矿池有序切换（重复 `--proxy`）、Worker 名称和显卡选择；超频默认不启用。
+- 支持 PEARL（`--algorithm pearlhash`）与 Quantus（`--algorithm quantus`，含 PF 池免费 `stratum+ssl-login://quantus.pearlfortune.org:7000` 与 Kryptex `stratum+ssl://qtc.kryptex.network:8049`）、多服务器有序切换（重复 `--proxy`）、附加参数透传 SOCKS5 代理（`--socks5`）、Worker 名称和显卡选择；超频默认不启用。
+- 包内不含钱包、矿池账户或启动 BAT。
 
 ### 使用
 
-在 RigeOS Win Client 中选择内置的 PEARL 飞行表并填写钱包地址，或者把 [rigeos-win-flysheet](https://github.com/getrigeos/rigeos-win-client/tree/main/rigeos-win-flysheet) 中的 JSON 用“导入飞行表”粘贴。
+在 RigeOS Win Client 中选择内置的 PEARL / QUAN 飞行表并填写钱包地址，或者把 [rigeos-win-flysheet](https://github.com/getrigeos/rigeos-win-client/tree/main/rigeos-win-flysheet) 中的 JSON 用“导入飞行表”粘贴。
 
 ### 打包与校验
 

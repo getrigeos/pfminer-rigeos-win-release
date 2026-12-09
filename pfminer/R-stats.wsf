@@ -5,10 +5,16 @@
 <script language="JScript"><![CDATA[
 // pfminer logs to stderr only (its TUI needs a real console). The client passes this run's newest
 // output lines; clients older than 0.1.32 pass none, which reads as "no sample".
-var request = readRequest(), lines = request.output || [];
+var request = readRequest(), rawLines = request.output || [];
 var UNITS = {"": 1, K: 1e3, M: 1e6, G: 1e9, T: 1e12, P: 1e15, E: 1e18};
 var FRESH_SECONDS = 60;
 
+function cleanLine(s) {
+    return String(s || "").replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
+}
+function stripStamp(s) {
+    return s.replace(/^(?:\[unix\.\d+(?:\.\d+)?\]\s*)+/, "");
+}
 function stamp(line) {
     var m = /^\[unix\.(\d+(?:\.\d+)?)\]/.exec(line);
     return m ? parseFloat(m[1]) : null;
@@ -23,18 +29,37 @@ function cells(line) {
     return out;
 }
 
-var progress = null, table = null, connected = null, version = null;
+var lines = [];
+for (var idx = 0; idx < rawLines.length; idx++) lines.push(cleanLine(rawLines[idx]));
+
+var progress = null, table = null, tableMode = "", connected = null, version = null, detectedAlgo = null;
+var ackAccepted = 0, ackRejected = 0, hasAck = false;
 for (var i = lines.length - 1; i >= 0; i--) {
     var line = lines[i];
-    if (progress === null && line.indexOf("event=large.progress") >= 0) progress = line;
-    if (table === null && line.charAt(0) === "|" && line.indexOf("Pool A/R(St)") >= 0) table = i;
+    if (progress === null && line.indexOf("event=large.progress") >= 0 && line.indexOf("event=large.progress.device") < 0) {
+        progress = line;
+    }
+    var body = stripStamp(line);
+    if (table === null && body.charAt(0) === "|") {
+        if (body.indexOf("Share S/A/R/D") >= 0) { table = i; tableMode = "shares4"; }
+        else if (body.indexOf("Proof S/R/D") >= 0) { table = i; tableMode = "proof3"; }
+        else if (body.indexOf("Pool A/R(St)") >= 0) { table = i; tableMode = "legacy"; }
+    }
     if (connected === null) {
-        if (/event=(pool\.recovered|task\.switch|submit\.ack)\b/.test(line)) connected = true;
+        if (/event=(pool\.recovered|task\.switch|submit\.ack|session\.authorized|connection\.open)\b/.test(line)) connected = true;
         else if (/event=(session\.end|pool\.startup_connect_failed)\b/.test(line)) connected = false;
     }
     if (version === null) {
-        var v = /event=startup\.info version=v?([0-9][0-9A-Za-z.\-]*)/.exec(line);
+        var v = /event=startup\.info\b.*\bversion=v?([0-9][0-9A-Za-z.\-]*)/.exec(line);
         if (v) version = v[1];
+    }
+    if (detectedAlgo === null) {
+        var a = /\balgorithm=([A-Za-z0-9._-]+)/.exec(line);
+        if (a) detectedAlgo = a[1];
+    }
+    if (line.indexOf("event=submit.ack") >= 0) {
+        if (line.indexOf("accepted=true") >= 0) { ackAccepted++; hasAck = true; }
+        else if (line.indexOf("accepted=false") >= 0) { ackRejected++; hasAck = true; }
     }
 }
 
@@ -42,7 +67,7 @@ var stats = {}, now = new Date().getTime() / 1000;
 var at = progress === null ? null : stamp(progress);
 // Only a fresh rate is a sample; an old one must not be reported as current (nor as zero).
 if (at !== null && Math.abs(now - at) <= FRESH_SECONDS) {
-    var total = /proof_per_sec="?([\d.]+)\s*([KMGTPE]?)\w?\/s/.exec(progress);
+    var total = /(?:throughput|proof_per_sec)="?([\d.]+)\s*([KMGTPE]?)\w?\/s/.exec(progress);
     if (total && khs(total[1], total[2]) !== null) stats.total_hashrate_khs = khs(total[1], total[2]);
     var list = /devices="\[([^\]]*)\]/.exec(progress), devices = [], match;
     if (list) {
@@ -52,27 +77,52 @@ if (at !== null && Math.abs(now - at) <= FRESH_SECONDS) {
         }
     }
     if (devices.length) stats.devices = devices;
+    // Quantus large.progress includes cumulative pool shares directly.
+    var pAcc = /\baccepted=(\d+)\b/.exec(progress);
+    var pRej = /\brejected=(\d+)\b/.exec(progress);
+    var pSt  = /\bstale=(\d+)\b/.exec(progress);
+    if (pAcc) stats.accepted_shares = parseInt(pAcc[1], 10);
+    if (pRej) stats.rejected_shares = parseInt(pRej[1], 10);
+    if (pSt)  stats.stale_shares = parseInt(pSt[1], 10);
 }
 if (stats.total_hashrate_khs !== undefined) {
-    // The device table is printed about once a minute with cumulative per-GPU pool shares.
+    // The device table is printed about once a minute with cumulative per-GPU shares/proofs.
     if (table !== null) {
-        var header = cells(lines[table]), column = -1, rows = 0, counts = [0, 0, 0], perDevice = {};
-        for (var c = 0; c < header.length; c++) if (header[c] === "Pool A/R(St)") column = c;
+        var header = cells(stripStamp(lines[table])), column = -1, rows = 0, counts = [0, 0, 0], perDevice = {};
+        var colName = tableMode === "shares4" ? "Share S/A/R/D" : (tableMode === "proof3" ? "Proof S/R/D" : "Pool A/R(St)");
+        for (var c = 0; c < header.length; c++) if (header[c] === colName) column = c;
         for (var j = table + 1; column >= 0 && j < lines.length; j++) {
-            var row = lines[j];
+            var row = stripStamp(lines[j]);
             if (row.charAt(0) === "+") { if (rows) break; continue; }
             if (row.charAt(0) !== "|") break;
-            var cell = cells(row), shares = /^(\d+)\/(\d+)\((\d+)\)$/.exec(cell[column] || "");
-            if (!/^\d+$/.test(cell[0]) || !shares) continue;
-            for (var n = 0; n < 3; n++) counts[n] += parseInt(shares[n + 1], 10);
-            perDevice[cell[0]] = [parseInt(shares[1], 10), parseInt(shares[2], 10), parseInt(shares[3], 10)];
+            var cell = cells(row);
+            if (!/^\d+$/.test(cell[0])) continue;
+            var rawCell = cell[column] || "", acc = 0, rej = 0, st = 0, ok = false;
+            if (tableMode === "shares4") {
+                var m4 = /^(\d+)\/(\d+)\/(\d+)\/(\d+)$/.exec(rawCell);
+                if (m4) { acc = parseInt(m4[2], 10); rej = parseInt(m4[3], 10); st = parseInt(m4[4], 10); ok = true; }
+            } else if (tableMode === "proof3") {
+                var m3 = /^(\d+)\/(\d+)\/(\d+)$/.exec(rawCell);
+                if (m3) {
+                    var sub = parseInt(m3[1], 10);
+                    rej = parseInt(m3[2], 10);
+                    st = parseInt(m3[3], 10);
+                    acc = sub > rej ? sub - rej : 0;
+                    ok = true;
+                }
+            } else {
+                var mOld = /^(\d+)\/(\d+)\((\d+)\)$/.exec(rawCell);
+                if (mOld) { acc = parseInt(mOld[1], 10); rej = parseInt(mOld[2], 10); st = parseInt(mOld[3], 10); ok = true; }
+            }
+            if (!ok) continue;
+            counts[0] += acc; counts[1] += rej; counts[2] += st;
+            perDevice[cell[0]] = [acc, rej, st];
             rows++;
         }
         if (rows) {
-            stats.accepted_shares = counts[0];
-            stats.rejected_shares = counts[1];
-            stats.stale_shares = counts[2];
-            // Each GPU's own shares (the client's per-device channel), matched by pfminer's device number.
+            if (stats.accepted_shares === undefined || counts[0] > stats.accepted_shares) stats.accepted_shares = counts[0];
+            if (stats.rejected_shares === undefined || counts[1] > stats.rejected_shares) stats.rejected_shares = counts[1];
+            if (stats.stale_shares === undefined || counts[2] > stats.stale_shares) stats.stale_shares = counts[2];
             var listed = {};
             for (var d = 0; stats.devices && d < stats.devices.length; d++) listed[String(stats.devices[d].index)] = stats.devices[d];
             for (var key in perDevice) {
@@ -88,9 +138,15 @@ if (stats.total_hashrate_khs !== undefined) {
             }
         }
     }
+    if (stats.accepted_shares === undefined && hasAck) {
+        stats.accepted_shares = ackAccepted;
+        stats.rejected_shares = ackRejected;
+        stats.stale_shares = 0;
+    }
     if (connected !== null) stats.pool_connected = connected;
     if (version !== null) stats.version = version;
-    if (request.state && request.state.algorithm) stats.algorithm = request.state.algorithm;
+    if (detectedAlgo) stats.algorithm = detectedAlgo;
+    else if (request.state && request.state.algorithm) stats.algorithm = request.state.algorithm;
 }
 reply(stats);
 ]]></script>
