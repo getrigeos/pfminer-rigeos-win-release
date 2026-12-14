@@ -95,7 +95,7 @@ def main():
     opt = cli.parse_args()
     version = RELEASE['version']
     opt.output.mkdir(parents=True, exist_ok=True)
-    final = opt.output / ('pfminer-rigeos-win-%s.zip' % version)  # Same version as the official pearl-miner release.
+    final = opt.output / ('pfminer-rigeos-win-%s.zip' % version)  # 与官方 pearl-miner 版本相同；同一官方版本的 R-脚本修复加 -rN 后缀（如 2.4.7-r1），上游仍按 release.json 的 upstream 校验。
     with tempfile.TemporaryDirectory(dir=opt.output) as temp:
         source = upstream_archive(opt.upstream, temp)
         with zipfile.ZipFile(source) as upstream:

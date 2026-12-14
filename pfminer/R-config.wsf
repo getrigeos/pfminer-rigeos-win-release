@@ -3,14 +3,42 @@
 <script language="JScript" src="vendor/json3.js"/>
 <script language="JScript" src="R-io.js"/>
 <script language="JScript"><![CDATA[
-var request = readRequest(), flight = request.flight;
+// R-config：把飞行表字段原样翻译成 pfminer 参数，不改写飞行表值。
+// 每组参数与 runtime.json 的 business_args 一一对应：额外参数里写了该组任一参数（精确名或 名=值），本组就不再生成。
+var request = readRequest(), flight = request.flight || {};
+var extra = flight.extra_args || [];
+
+function userWrote(names) {
+    for (var i = 0; i < extra.length; i++) {
+        var tok = String(extra[i]);
+        for (var j = 0; j < names.length; j++) {
+            if (tok === names[j] || tok.indexOf(names[j] + "=") === 0) return true;
+        }
+    }
+    return false;
+}
+
 var args = [];
-// Repeated --proxy is pfminer's own ordered failover.
-for (var i = 0; i < flight.pools.length; i++) args.push("--proxy", flight.pools[i]);
-args.push("--address", flight.login);
-if (flight.worker) args.push("--worker", flight.worker);
-if (flight.algorithm) args.push("--algorithm", flight.algorithm);
-if (flight.devices && flight.devices !== "all") args.push("--gpu-devices", flight.devices);
-reply({args: args.concat(flight.extra_args || []), algorithm: flight.algorithm || ""});
+var pools = flight.pools || [];
+var worker = flight.worker || "";
+// 重复 --proxy 是 pfminer 自带的有序故障切换。
+if (!userWrote(["--proxy"])) {
+    for (var i = 0; i < pools.length; i++) args.push("--proxy", pools[i]);
+}
+// pfminer 的 --address 按第一个点拆出 worker，显式 --worker 优先；这里一律发不带模板 worker 的 account，
+// account 为空（极旧请求）时退回 login。
+if (!userWrote(["--address", "--miningaddr"])) {
+    args.push("--address", flight.account || flight.login || "");
+}
+// worker 必须单独发：worker_in_login 为 true/false 或未定义（旧客户端），worker 非空都发 --worker，为空就不发
+// （新客户端在钱包自带 worker 时会把 worker 置空，由 pfminer 自己从 --address 的点号后取）。
+if (worker && !userWrote(["--worker"])) args.push("--worker", worker);
+if (flight.algorithm && !userWrote(["--algorithm", "--algo", "-a"])) args.push("--algorithm", flight.algorithm);
+if (flight.devices && flight.devices !== "all" && !userWrote(["--gpu-devices", "-gpu-devices"])) {
+    args.push("--gpu-devices", flight.devices);
+}
+// 额外参数原样、按原顺序追加在最后。
+for (var k = 0; k < extra.length; k++) args.push(String(extra[k]));
+reply({args: args, algorithm: flight.algorithm || ""});
 ]]></script>
 </job>

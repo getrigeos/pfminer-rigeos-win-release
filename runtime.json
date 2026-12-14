@@ -28,21 +28,12 @@
   "wire_login": "wallet",
   "reserved_prefixes": [
     "--config",
-    "--proxy",
-    "--address",
-    "--miningaddr",
-    "--worker",
-    "--gpu-devices",
-    "-gpu-devices",
-    "--algorithm",
-    "--algo",
-    "-a",
-    "--coin",
+    "--api-control",
     "--tui",
-    "--print-",
-    "--check-config",
     "--help",
     "--version",
+    "--check-config",
+    "--print-",
     "--gpu-cclock",
     "--gpu-mclock",
     "--gpu-coffset",
@@ -52,7 +43,52 @@
     "--gpu-reset-oc",
     "--gpu-disable-oc",
     "--gpu-temp-start",
-    "--gpu-temp-stop",
-    "--api-control"
-  ]
+    "--gpu-temp-stop"
+  ],
+  "reserved_args": {
+    "client": [
+      "--config",
+      "--api-control",
+      "--tui"
+    ],
+    "info": [
+      "--help",
+      "--version",
+      "--check-config",
+      "--print-*"
+    ],
+    "overclock": [
+      "--gpu-cclock",
+      "--gpu-mclock",
+      "--gpu-coffset",
+      "--gpu-moffset",
+      "--gpu-plimit",
+      "--gpu-fan",
+      "--gpu-reset-oc",
+      "--gpu-disable-oc",
+      "--gpu-temp-start",
+      "--gpu-temp-stop"
+    ]
+  },
+  "business_args": {
+    "algorithm": [
+      "--algorithm",
+      "--algo",
+      "-a"
+    ],
+    "pools": [
+      "--proxy"
+    ],
+    "login": [
+      "--address",
+      "--miningaddr"
+    ],
+    "worker": [
+      "--worker"
+    ],
+    "devices": [
+      "--gpu-devices",
+      "-gpu-devices"
+    ]
+  }
 }
