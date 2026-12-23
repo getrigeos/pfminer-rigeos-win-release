@@ -42,6 +42,7 @@ for (var i = lines.length - 1; i >= 0; i--) {
     var body = stripStamp(line);
     if (table === null && body.charAt(0) === "|") {
         if (body.indexOf("Share S/A/R/D") >= 0) { table = i; tableMode = "shares4"; }
+        else if (body.indexOf("Share A/R/D") >= 0) { table = i; tableMode = "shares3"; }
         else if (body.indexOf("Proof S/R/D") >= 0) { table = i; tableMode = "proof3"; }
         else if (body.indexOf("Pool A/R(St)") >= 0) { table = i; tableMode = "legacy"; }
     }
@@ -89,7 +90,7 @@ if (stats.total_hashrate_khs !== undefined) {
     // The device table is printed about once a minute with cumulative per-GPU shares/proofs.
     if (table !== null) {
         var header = cells(stripStamp(lines[table])), column = -1, rows = 0, counts = [0, 0, 0], perDevice = {};
-        var colName = tableMode === "shares4" ? "Share S/A/R/D" : (tableMode === "proof3" ? "Proof S/R/D" : "Pool A/R(St)");
+        var colName = tableMode === "shares4" ? "Share S/A/R/D" : (tableMode === "shares3" ? "Share A/R/D" : (tableMode === "proof3" ? "Proof S/R/D" : "Pool A/R(St)"));
         for (var c = 0; c < header.length; c++) if (header[c] === colName) column = c;
         for (var j = table + 1; column >= 0 && j < lines.length; j++) {
             var row = stripStamp(lines[j]);
@@ -101,6 +102,9 @@ if (stats.total_hashrate_khs !== undefined) {
             if (tableMode === "shares4") {
                 var m4 = /^(\d+)\/(\d+)\/(\d+)\/(\d+)$/.exec(rawCell);
                 if (m4) { acc = parseInt(m4[2], 10); rej = parseInt(m4[3], 10); st = parseInt(m4[4], 10); ok = true; }
+            } else if (tableMode === "shares3") {
+                var m3s = /^(\d+)\/(\d+)\/(\d+)$/.exec(rawCell);
+                if (m3s) { acc = parseInt(m3s[1], 10); rej = parseInt(m3s[2], 10); st = parseInt(m3s[3], 10); ok = true; }
             } else if (tableMode === "proof3") {
                 var m3 = /^(\d+)\/(\d+)\/(\d+)$/.exec(rawCell);
                 if (m3) {

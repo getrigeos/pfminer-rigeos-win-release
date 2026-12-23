@@ -10,18 +10,25 @@
     "PEARL": "pearlhash",
     "QUAN": "quantus",
     "QTC": "quantus",
-    "QUANTUS": "quantus"
+    "QUANTUS": "quantus",
+    "TRAI": "tenrai",
+    "TENRAI": "tenrai",
+    "TENQ": "tenrai"
   },
   "algorithm_aliases": {
     "pearl": "pearlhash",
     "quan": "quantus",
     "qtc": "quantus",
-    "quantus": "quantus"
+    "quantus": "quantus",
+    "trai": "tenrai",
+    "tenrai": "tenrai",
+    "tenq": "tenrai"
   },
   "pool_format": "stratum",
   "tls": true,
   "pool_schemes": [
     "stratum+ssl",
+    "stratum+tls",
     "stratum+ssl-login",
     "stratum+tcp"
   ],
