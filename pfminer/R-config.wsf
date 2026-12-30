@@ -34,7 +34,7 @@ if (!userWrote(["--address", "--miningaddr"])) {
 // （新客户端在钱包自带 worker 时会把 worker 置空，由 pfminer 自己从 --address 的点号后取）.
 if (worker && !userWrote(["--worker"])) args.push("--worker", worker);
 if (flight.algorithm && !userWrote(["--algorithm", "--algo", "-a"])) args.push("--algorithm", flight.algorithm);
-if (flight.devices && flight.devices !== "all" && !userWrote(["--gpu-devices", "-gpu-devices"])) {
+if (flight.devices && flight.devices !== "all" && !userWrote(["--gpu-devices", "-gpu-devices", "-d"])) {
     args.push("--gpu-devices", flight.devices);
 }
 // 额外参数原样、按原顺序追加在最后.

@@ -95,7 +95,8 @@
     ],
     "devices": [
       "--gpu-devices",
-      "-gpu-devices"
+      "-gpu-devices",
+      "-d"
     ]
   }
 }
